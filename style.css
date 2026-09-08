@@ -494,8 +494,6 @@ body, section, h1, h2, h3, p, a {
 }
 .profile-container div {
     padding: 30px; /* Padding inside each grid item */
-    border: 2px;
-    border-color: rgba(0,0,0,0.2);
 }
 .profile-photo img {
     width: 180px;
