@@ -492,7 +492,9 @@ body, section, h1, h2, h3, p, a {
     gap: 40px;
     padding: 10px;
 }
-
+.profile-container div {
+    padding: 15px; /* Padding inside each grid item */
+}
 .profile-photo img {
     width: 180px;
     height: 180px;
@@ -733,7 +735,4 @@ pre {
 .light-mode .cv-btn {
     background: rgba(0,0,0,0.1);
     color: #222;
-}
-.hero-actions {
-    padding-left:10px;
 }
