@@ -493,7 +493,7 @@ body, section, h1, h2, h3, p, a {
     padding: 10px;
 }
 .profile-container div {
-    padding: 15px; /* Padding inside each grid item */
+    padding: 30px; /* Padding inside each grid item */
 }
 .profile-photo img {
     width: 180px;
