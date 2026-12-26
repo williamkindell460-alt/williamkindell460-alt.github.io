@@ -17,21 +17,20 @@ header {
 
 .image-row {
     display: flex;
-    gap: 16px;              /* Space between the two images */
+    gap: 16px;
     justify-content: center;
     align-items: center;
     margin: 20px 0;
 }
 
 .image-row img {
-    width: calc(50% - 8px); /* Splits the row evenly minus half the gap */
+    width: calc(50% - 8px);
     max-width: 100%;
-    height: auto;           /* Keeps original aspect ratio */
+    height: auto;
     border-radius: 10px;
-    object-fit: contain;    /* Ensures nothing gets cropped */
+    object-fit: contain;
 }
 
-/* Stack vertically on mobile screens */
 @media (max-width: 768px) {
     .image-row {
         flex-direction: column;
