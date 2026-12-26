@@ -15,15 +15,31 @@ header {
     padding: 80px 20px;
 }
 
-.placeholder {
+.image-row {
+    display: flex;
+    gap: 16px;              /* Space between the two images */
+    justify-content: center;
+    align-items: center;
     margin: 20px 0;
-    padding: 20px;
-    border: 1px dashed rgba(255,255,255,0.3);
+}
+
+.image-row img {
+    width: calc(50% - 8px); /* Splits the row evenly minus half the gap */
+    max-width: 100%;
+    height: auto;           /* Keeps original aspect ratio */
     border-radius: 10px;
-    text-align: center;
-    color: #9ae6ff;
-    font-size: 0.9rem;
-    font-style: italic;
+    object-fit: contain;    /* Ensures nothing gets cropped */
+}
+
+/* Stack vertically on mobile screens */
+@media (max-width: 768px) {
+    .image-row {
+        flex-direction: column;
+    }
+
+    .image-row img {
+        width: 100%;
+    }
 }
 
 #site-header {
