@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STM32 Rotating Signal Stack – Full Overview</title>
+
+<!-- Google Font -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<!-- AOS Animation Library -->
+<link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" type="image/x-icon" href="/images/Icon.png">
+
+</head>
+
+<body>
+<div id="site-header"></div>
+
+<header data-aos="fade-down">
+    <h1>STM32 Rotating Signal Stack</h1>
+    <p>A self-regulating and correcting signal antenna array that receives GPS telemetry from a control station and continuously tracks a moving rover for maximized signal integrity.</p>
+</header>
+
+<section data-aos="fade-up" id="toc">
+    <h2>Table of Contents</h2>
+
+    <ul class="toc-list">
+        <li class="toc-item"><a href="#intro-hook">Why This Project Matters</a></li>
+        <li class="toc-item"><a href="#project-overview">Project Overview</a></li>
+        <li class="toc-item"><a href="#hardware-architecture">Hardware & PCB Architecture</a></li>
+        <li class="toc-item"><a href="#schematic-power">Schematic & Power Protection</a></li>
+        <li class="toc-item"><a href="#control-pipeline">Tracking & Control Pipeline</a></li>
+        <li class="toc-item"><a href="#execution-flow">Embedded Software Execution Flow</a></li>
+        <li class="toc-item"><a href="#design-evolution">Design Evolution (PDR to Rev 1)</a></li>
+        <li class="toc-item"><a href="#development-timeline">Development Timeline</a></li>
+        <li class="toc-item"><a href="#challenges-tradeoffs">Engineering Challenges & Tradeoffs</a></li>
+        <li class="toc-item"><a href="#future-work">Testing, Validation & Next Steps</a></li>
+        <li class="toc-item"><a href="#key-takeaways">Key Takeaways</a></li>
+        <li class="toc-item"><a href="#source-code">Source Code & Team</a></li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="intro-hook">
+    <h2>Why This Project Matters</h2>
+    <p>
+        In field robotics competitions like the University Rover Challenge (URC), reliable wireless
+        communication is mission-critical. As a rover navigates across terrain far from the operator,
+        directional antennas quickly lose link quality if left stationary. The Rotating Signal Stack
+        solves this by automating antenna alignment in real time, combining BaseStation and Rover GPS
+        coordinates, magnetic compass headings, and rotary encoder feedback into a compact, custom-designed
+        STM32 carrier board.
+    </p>
+</section>
+
+<section data-aos="fade-up" id="project-overview">
+    <h2>Project Overview</h2>
+    <p>
+        Developed for the <strong>2027 Missouri S&T Mars Rover Design Team</strong>, this board rotates
+        the BaseStation antenna stack to autonomously face the rover. Built around the custom
+        <strong>RoveNode (STM32H563RITx)</strong> microcontroller, it replaces the previous year's Pi Pico
+        to standardize hardware across the team with lower power consumption and industrial-grade reliability.
+    </p>
+
+    <!-- Placeholder for 3D PCB render -->
+    <div class="placeholder">
+        <!-- Insert 3D KiCad render here -->
+        [3D PCB Render Placeholder – Front & Back Views]
+    </div>
+
+    <ul>
+        <li><strong>Autonomous Rover Tracking:</strong> Computes target bearing from BaseStation and Rover GPS packets via Ethernet</li>
+        <li><strong>Three Operating Modes:</strong> Automatic tracking, closed-loop control, and open-loop control</li>
+        <li><strong>Dual Verification:</strong> Cross-checks magnetometer heading against a rotary encoder to ensure step accuracy</li>
+        <li><strong>Manual Override:</strong> Dedicated onboard push-buttons for manual left and right antenna panning</li>
+        <li><strong>Compact Footprint:</strong> 2.4" × 3.25" final Rev 1 layout (~50g, ~$41 estimated unit cost)</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="hardware-architecture">
+    <h2>Hardware & PCB Architecture</h2>
+    <p>
+        The board integrates power regulation, motor driving, sensor interfaces, and Ethernet telemetry
+        into a single compact footprint while minimizing electromagnetic interference (EMI) across SPI,
+        I2C, and Ethernet communication lines.
+    </p>
+
+    <!-- Placeholder for PCB layout image -->
+    <div class="placeholder">
+        <!-- Insert KiCad PCB layout image here -->
+        [PCB Layout Image Placeholder]
+    </div>
+
+    <div class="tree-controls">
+        <button id="expand-all" class="theme-btn tree-btn">Expand All</button>
+        <button id="collapse-all" class="theme-btn tree-btn">Collapse All</button>
+    </div>
+
+    <details>
+        <summary>Microcontroller – RoveNode (STM32H563RITx)</summary>
+        <pre>
+            34 programmable GPIO pins
+            2 CAN bus pins (CAN_L / CAN_H)
+            4 Ethernet pins (TX+ / TX- / RX+ / RX-)
+            2 onboard status LEDs
+            Onboard 3.3V buck converter
+        </pre>
+    </details>
+
+    <details>
+        <summary>Actuation & Power Control</summary>
+        <pre>
+            EVALSP820-XS stepper motor driver (full-stepping mode)
+            4-pin Molex motor output connector (OUTA1, OUTA2, OUTB1, OUTB2)
+            Molex Mega-Fit 12V power input connector
+            P-channel MOSFET + Zener diode (D2) reverse voltage protection
+            12V power indicator LED (D1)
+        </pre>
+    </details>
+
+    <details>
+        <summary>Sensors & Orientation Feedback</summary>
+        <pre>
+            Digital magnetometer / electromagnetic compass (I2C1, 4.7kΩ pull-ups)
+            Rotary encoder / shaft encoder (SPI / ENC_A & ENC_B)
+            Physical orientation aligned with antenna array axis
+        </pre>
+    </details>
+
+    <details>
+        <summary>Telemetry & User Controls</summary>
+        <pre>
+            Shielded RJ45 Ethernet connector (with LEDs)
+            SW1 & SW2 manual panning push-buttons (Right / Left Pan, 1kΩ pull-ups)
+            4 corner GND mounting holes
+        </pre>
+    </details>
+</section>
+
+<section data-aos="fade-up" id="schematic-power">
+    <h2>Schematic & Power Protection</h2>
+
+    <div class="placeholder">
+        <!-- Insert KiCad Schematic image here -->
+        [Rev 1.3 Schematic Placeholder]
+    </div>
+
+    <p>
+        Because the board drives a high-current inductive stepper motor alongside sensitive digital
+        sensors and Ethernet lines, power integrity and protection were prioritized throughout the schematic:
+    </p>
+    <ul>
+        <li><strong>Voltage Regulation:</strong> 12V main input stepped down to 3.3V logic via the RoveNode onboard buck converter</li>
+        <li><strong>Current Draw:</strong> Under 150mA for logic peripherals; 1.0A–2.0A peak for the stepper motor</li>
+        <li><strong>Bulk Capacitance:</strong> 470µF 25V radial capacitor across driver VM/GND to absorb motor back-EMF spikes</li>
+        <li><strong>Rail Noise Suppression:</strong> Parallel capacitor bank (47µF, 10µF, 0.1µF) filtering high-frequency noise</li>
+        <li><strong>Ethernet Isolation:</strong> Dedicated 0.1µF decoupling capacitor isolating RJ45 telemetry lines</li>
+        <li><strong>Reverse Voltage Protection:</strong> P-channel MOSFET and Zener diode circuit protecting components from reversed polarity</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="control-pipeline">
+    <h2>Tracking & Control Pipeline</h2>
+    <p>
+        The signal stack continuously reconciles target GPS bearings against real-world orientation
+        before commanding stepper motor pulses:
+    </p>
+
+    <div class="pipeline-step">
+        <h3>1. Telemetry Ingestion (Ethernet)</h3>
+        <ul>
+            <li>Receives real-time BaseStation and Rover GPS coordinate packets over RJ45 Ethernet</li>
+            <li>Parses incoming packets and updates internal GPS state variables</li>
+            <li>Handles status requests from the control station</li>
+        </ul>
+    </div>
+
+    <div class="pipeline-arrow">↓</div>
+
+    <div class="pipeline-step">
+        <h3>2. Bearing Calculation</h3>
+        <ul>
+            <li>Computes the target angle between BaseStation GPS and Rover GPS</li>
+            <li>References the angle relative to cardinal north</li>
+        </ul>
+    </div>
+
+    <div class="pipeline-arrow">↓</div>
+
+    <div class="pipeline-step">
+        <h3>3. Orientation Verification (I2C + Encoder)</h3>
+        <ul>
+            <li>Reads current magnetic heading from the compass over I2C1</li>
+            <li>Compares compass delta from start against rotary encoder readings</li>
+            <li>Flags I2C bus faults immediately with error codes and warning LED flashes</li>
+        </ul>
+    </div>
+
+    <div class="pipeline-arrow">↓</div>
+
+    <div class="pipeline-step">
+        <h3>4. Motor Actuation (Closed-Loop Stepping)</h3>
+        <ul>
+            <li>If orientation error exceeds 1 step, calculates required step count</li>
+            <li>Drives STEP and DIR signals via hardware timers to the EVALSP820 driver</li>
+            <li>Stops and remeasures once target heading is reached</li>
+        </ul>
+    </div>
+</section>
+
+<section data-aos="fade-up" id="execution-flow">
+    <h2>Embedded Software Execution Flow</h2>
+
+    <div class="placeholder">
+        <!-- Insert software flowchart here -->
+        [Embedded Software Flowchart Placeholder]
+    </div>
+
+    <div class="pipeline-step">
+        <h3>1. Startup & Peripheral Initialization</h3>
+        <ul>
+            <li>Initialize STM32 HAL, hardware timers, I2C1, SPI, Ethernet, and GPIOs</li>
+            <li>Run onboard sensor self-tests</li>
+            <li>If sensor check fails: enable warning LED and flash error code</li>
+        </ul>
+    </div>
+
+    <div class="pipeline-arrow">↓</div>
+
+    <div class="pipeline-step">
+        <h3>2. Enable Core Tasks & Interrupts</h3>
+        <ul>
+            <li>Start main GPS target and control task</li>
+            <li>Enable Ethernet RX and sensor interrupts</li>
+            <li>Listen for manual panning button interrupts (PAN_L / PAN_R)</li>
+        </ul>
+    </div>
+
+    <div class="pipeline-arrow">↓</div>
+
+    <div class="pipeline-step">
+        <h3>3. Ethernet RX Routine</h3>
+        <ul>
+            <li>Check for new GPS coordinate packets</li>
+            <li>Parse and update internal GPS states if valid</li>
+            <li>Respond to control station status requests</li>
+        </ul>
+    </div>
+
+    <div class="pipeline-arrow">↓</div>
+
+    <div class="pipeline-step">
+        <h3>4. Compass Read & Closed-Loop Step Verification</h3>
+        <ul>
+            <li>Read heading over I2C; trigger LED error code on invalid read</li>
+            <li>Compare compass heading delta against rotary encoder position</li>
+            <li>If within 1 step: stop motor and remeasure; otherwise command required steps</li>
+        </ul>
+    </div>
+</section>
+
+<section data-aos="fade-up" id="design-evolution">
+    <h2>Design Evolution (PDR to Rev 1)</h2>
+
+    <h3>Initial PDR Design</h3>
+    <ul>
+        <li>Replaced the previous year's Pi Pico with the STM32 RoveNode</li>
+        <li>Originally planned for 24V power input via PoE stepped down to 3.3V</li>
+        <li>Defined three operating modes: automatic tracking, closed-loop, and open-loop</li>
+    </ul>
+
+    <h3>CDR Design</h3>
+    <ul>
+        <li>Switched power delivery from PoE to a dedicated Molex connector (12V input)</li>
+        <li>Selected an updated magnetometer for compass heading telemetry</li>
+        <li>Added dual push-buttons for manual left/right antenna panning</li>
+        <li>Initial board size set to 3.1" × 3.3" (~50g, ~$41)</li>
+    </ul>
+
+    <h3>Final Rev 1 Design</h3>
+    <ul>
+        <li>Refined compact PCB layout (2.4" × 3.25" mounting envelope) with 4 GND mounting holes</li>
+        <li>Integrated rotary encoder alongside the magnetometer for dual-verified positioning</li>
+        <li>Added P-channel MOSFET + Zener diode reverse voltage protection and 470µF bulk capacitor</li>
+        <li>Placed RJ45 Ethernet, Molex Mega-Fit power, and 4-pin motor connectors along the board edge</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="development-timeline">
+    <h2>Development Timeline</h2>
+
+    <h3>Software Milestones</h3>
+    <ul>
+        <li><strong>Sept 15, 2026:</strong> Flash the STM32 RoveNode</li>
+        <li><strong>Nov 20, 2026:</strong> Interface with the stepper motor and verify rotation</li>
+        <li><strong>Nov 25, 2026:</strong> Parse BaseStation GPS to determine base location</li>
+        <li><strong>Nov 30, 2026:</strong> Collect Rover-to-BaseStation telemetry packets for rover location</li>
+        <li><strong>Dec 20, 2026:</strong> Complete motor calculation and angle algorithm</li>
+        <li><strong>Jan 22, 2027:</strong> Functionally working Rotating Signal Stack</li>
+        <li><strong>Feb – May, 2027:</strong> Debugging, field testing, and polish</li>
+    </ul>
+
+    <h3>Mechanical & Hardware Milestones</h3>
+    <ul>
+        <li><strong>Dec 12–20, 2026:</strong> Rotating Signal Stack CDR (electrical, software & mechanical verification)</li>
+        <li><strong>Jan 15, 2027:</strong> Part release</li>
+        <li><strong>Jan 24, 2027:</strong> Mechanical standing complete</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="challenges-tradeoffs">
+    <h2>Engineering Challenges & Tradeoffs</h2>
+    <ul>
+        <li><strong>Motor EMI vs. Compass Accuracy:</strong> Stepper motor electromagnetic interference can disrupt digital magnetometers. Mitigated by separating the motor from the compass and grouping power components cleanly near the board entry.</li>
+        <li><strong>Cable Tangling:</strong> Continuous rotation risks shearing or tangling cables. Mitigated mechanically with a slip ring and in software through rotation step verification.</li>
+        <li><strong>Standardizing on STM32:</strong> Moving from a Pi Pico to the custom STM32H563RITx RoveNode required new HAL driver integration, but aligned the board with the rest of the rover's ecosystem.</li>
+        <li><strong>Dual-Sensor Verification:</strong> Pairing the compass with a rotary encoder increases board complexity slightly, but ensures the antenna orientation remains accurate even in noisy magnetic environments.</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="future-work">
+    <h2>Testing, Validation & Next Steps</h2>
+    <p>
+        With the Rev 1 schematic and PCB layout finalized, upcoming phases focus on bring-up,
+        verification, and field documentation:
+    </p>
+    <ul>
+        <li>Physical hardware testing to validate pending STM32 HAL driver integration code</li>
+        <li>End-to-end validation of Ethernet GPS packet parsing and closed-loop tracking accuracy</li>
+        <li>EMI and noise testing under full 1.0A–2.0A peak stepper motor load</li>
+        <li>Completing the Operations & Maintenance Manual (Safety, Pre-Operation Checks, Calibration, Startup/Shutdown, and Troubleshooting)</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="key-takeaways">
+    <h2>Key Takeaways</h2>
+    <ul>
+        <li>The custom STM32 RoveNode provides a unified, low-power industrial controller for antenna tracking.</li>
+        <li>Combining GPS telemetry, I2C compass heading, and rotary encoder feedback ensures resilient closed-loop alignment.</li>
+        <li>Careful power filtering, bulk capacitance, and reverse voltage protection safeguard logic from motor back-EMF.</li>
+        <li>Iterative PDR-to-CDR-to-Rev 1 design reviews streamlined connector placement, EMI mitigation, and power delivery.</li>
+        <li>The Rotating Signal Stack is engineered to deliver consistent, hands-free link integrity for 2027 URC field operations.</li>
+    </ul>
+</section>
+
+<section data-aos="fade-up" id="source-code">
+    <h2>Source Code & Team</h2>
+    <p>
+        <strong>Team:</strong> Missouri S&T Mars Rover Design Team (2027)<br>
+        <strong>R&D Lead:</strong> Timothy Lipina<br>
+        <strong>Contributors:</strong> William Kindell and Aiden Brooks
+    </p>
+    <p>
+        Hardware & Software Repositories:<br>
+        <a href="https://github.com/MissouriMRDT/RotatingSignalStack_Hardware/tree/2027_Rev1">Hardware Github Repo</a><br>
+        <a href="https://github.com/MissouriMRDT/RotatingSignalStack_Software/tree/development">Software Github Repo</a>
+    </p>
+</section>
+
+<button id="back-to-top" class="theme-btn back-to-top-btn"><span class="btn-label">Back to Top</span></button>
+
+<div id="site-footer"></div>
+
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<script>AOS.init();</script>
+<script src="/index.js"></script>
+
+</body>
+</html>
